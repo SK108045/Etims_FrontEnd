@@ -5,7 +5,7 @@ import CodeBlock from "./CodeBlock";
 import FiscalReceiptExample from "./FiscalReceiptExample";
 import DocsSearch from "./DocsSearch";
 import TaxCodeReference from "./TaxCodeReference";
-import { invoiceExample, invoiceJson, invoiceResponse, productCommand, policyCommand, webhookVerification } from "@/lib/integration";
+import { invoiceExample, invoiceJson, invoiceResponse, productCommand, policyCommand, webhookVerification, apiCommand } from "@/lib/integration";
 
 const fields = [
   ["external_id", "string, required", "Unique sale reference per branch, up to 100 characters. Reuse it for retries."],
@@ -176,6 +176,7 @@ export default function Docs() {
           <CodeBlock label="Bash / read the issued receipt and KRA status" code={'curl "https://api.pawatax.co.ke/v1/invoices/INVOICE_ID/receipt" --header "X-API-Key: YOUR_API_KEY"\n\ncurl "https://api.pawatax.co.ke/v1/invoices/INVOICE_ID/kra-status" --header "X-API-Key: YOUR_API_KEY"'} />
           <CodeBlock label="Bash / queue a Cloud production invoice for KRA" code={'curl --request POST "https://api.pawatax.co.ke/v1/kra/batches" --header "X-API-Key: YOUR_API_KEY" --header "Content-Type: application/json" --data-raw \'{"invoice_ids":["INVOICE_ID"],"confirm":true}\''} />
           <CodeBlock label="Bash / inspect Cloud usage" code={'curl "https://api.pawatax.co.ke/v1/usage" --header "X-API-Key: YOUR_API_KEY"'} />
+          <CodeBlock label="Bash / list customers in the test workspace" code={apiCommand("/v1/customers?limit=20&offset=0",undefined,"sandbox")} />
           <p>Use the machine-readable <code>/openapi.json</code> on the configured gateway to inspect the REST contract. The portal also provides the branch-bound key and integration instructions.</p>
         </section>
 
@@ -183,8 +184,8 @@ export default function Docs() {
           <h2>Issue a credit note without rewriting history.</h2>
           <p>A credit note is a new signed fiscal transaction linked to an eligible original invoice. It uses positive credit magnitudes, not negative replacement sales. Read the eligible lines and reason catalog first; the server enforces cumulative quantity and value limits.</p>
           <CodeBlock label="Bash / check eligibility and reasons" code={'curl "https://api.pawatax.co.ke/v1/credit-notes/eligibility?invoice_id=ORIGINAL_INVOICE_ID" --header "X-API-Key: YOUR_API_KEY"\n\ncurl "https://api.pawatax.co.ke/v1/credit-notes/reasons" --header "X-API-Key: YOUR_API_KEY"'} />
-          <CodeBlock label="POST /v1/credit-notes / full remaining credit" code={JSON.stringify({external_id:"CN-ORDER-1042-FULL",original_invoice_id:"ORIGINAL_INVOICE_ID",reason_code:"REASON_CODE_FROM_REFERENCE",type:"full",stock_return:false},null,2)} />
-          <CodeBlock label="POST /v1/credit-notes / partial quantity credit" code={JSON.stringify({external_id:"CN-ORDER-1042-PART-1",original_invoice_id:"ORIGINAL_INVOICE_ID",reason_code:"REASON_CODE_FROM_REFERENCE",type:"partial",items:[{line_id:"1",quantity:1}],stock_return:false},null,2)} />
+          <CodeBlock label="Bash / full remaining credit" code={apiCommand("/v1/credit-notes",{external_id:"CN-ORDER-1042-FULL",original_invoice_id:"ORIGINAL_INVOICE_ID",reason_code:"REASON_CODE_FROM_REFERENCE",type:"full",stock_return:false})} />
+          <CodeBlock label="Bash / partial quantity credit" code={apiCommand("/v1/credit-notes",{external_id:"CN-ORDER-1042-PART-1",original_invoice_id:"ORIGINAL_INVOICE_ID",reason_code:"REASON_CODE_FROM_REFERENCE",type:"partial",items:[{line_id:"1",quantity:1}],stock_return:false})} />
           <p>For an amount-only correction use credit_amount instead of quantity. Only request stock return for a genuine physical return. A fiscal credit note does not refund money. Local credits are signed on the paired PC using the same JSON and local origin. Reuse the same reference after a timeout.</p>
           <p>Read notes with <code>GET /v1/credit-notes?original_invoice_id=ID</code> or <code>GET /v1/credit-notes/ID</code>. Credit notes follow the signing owner's ordered KRA queue; original invoices must precede their credits.</p>
         </section>
@@ -196,6 +197,12 @@ export default function Docs() {
             ["GET /v1/suppliers","List suppliers"],["POST /v1/suppliers","Create, update or deactivate a supplier"],["GET /v1/purchases","List purchase drafts and receipts"],["POST /v1/purchases","Create an idempotent draft"],["GET /v1/purchases/{id}","Read purchase"],["POST /v1/purchases/{id}/receive","Receive once; body {}"],["POST /v1/purchases/{id}/submit","Queue retained fiscal artifacts; body {}"],["GET /v1/stock","Read current quantities"],["GET /v1/stock/movements","Read movement history"],["POST /v1/stock/adjustments","Reconcile an absolute physical count with reason"],["GET /v1/stock/submissions","Read submission progress"],["POST /v1/stock/submissions/{id}/submit","Queue or retry; body {}"]
           ].map(([route,purpose])=><tr key={route}><td><code>{route}</code></td><td>{purpose}</td></tr>)}</tbody></table></div>
           <CodeBlock label="Bash / read inventory" code={'curl "https://api.pawatax.co.ke/v1/stock" --header "X-API-Key: YOUR_API_KEY"'} />
+          <h3>Try the complete receiving flow in Sandbox.</h3>
+          <CodeBlock label="Bash / create a test supplier" code={apiCommand("/v1/suppliers",{name:"Example supplier",pin:"",branch_id:"00",active:true},"sandbox")} />
+          <CodeBlock label="Bash / save a purchase draft" code={apiCommand("/v1/purchases",{external_id:"GRN-2026-001",supplier_id:"SUPPLIER_ID_FROM_RESPONSE",supplier_invoice_number:"123",purchase_date:"2026-11-16",payment_method:"cash",remark:"Supplier delivery",items:[{item_code:"PAINT-01",name:"White paint",quantity:5,unit_price:116,tax_code:"B",classification_code:"31211503",quantity_unit:"NO",package_unit:"OU"}]},"sandbox")} />
+          <CodeBlock label="Bash / receive the draft once" code={apiCommand("/v1/purchases/PURCHASE_ID/receive",{},"sandbox")} />
+          <CodeBlock label="Bash / inspect inventory after receiving" code={apiCommand("/v1/stock",undefined,"sandbox")} />
+          <p>Purchase lines require distinct explicit SKUs. Supplier invoice numbers are numeric; keep alphanumeric references in external_id or remark. Sandbox never sends these records to KRA.</p>
           <p>Repeat the original operation after uncertainty. Do not create a new receipt or adjustment to bypass a pending operation. Sandbox movements are simulated and never submitted to KRA.</p>
         </section>
         <section className="docs-section" id="tax-codes">

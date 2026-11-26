@@ -46,6 +46,7 @@ export default function SDK() {
         <p className="small-note">Windows 10/11 x64 with .NET Framework 4.8. Download through your PawaTax portal. Android and Linux runtimes are not included.</p>
       </PageHero>
       <OfflineDemo />
+      <p className="container small-note">The illustration above shows the original synchronization concept. In the current release, the local queue submits retained fiscal records directly to KRA, not to the cloud dashboard.</p>
       <div className="roadmap-note"><ShieldCheck size={18} /><p><strong>One branch. One signing PC.</strong> Activation provisions the exact device already registered in the portal. That PC becomes its only signing owner, including while online. Cloud invoice creation is blocked for the branch.</p></div>
       <section className="two-col-section container">
         <div data-reveal>
@@ -82,6 +83,8 @@ export default function SDK() {
           <p>Use the same activation key in <code>X-API-Key</code>. Calls remain local even when connected. These browser demos simulate responses; copying and executing a command against a Production device creates a real fiscal invoice.</p>
           <ApiDemo large mode="local" />
           <div className="docs-table-scroll"><table className="docs-table"><thead><tr><th>LOCAL ROUTE</th><th>PURPOSE</th></tr></thead><tbody>{routes.map(([route, purpose]) => <tr key={route}><td><code>{route}</code></td><td>{purpose}</td></tr>)}</tbody></table></div>
+          <CodeBlock label="PowerShell / inspect the registered branch" code={'curl.exe "http://127.0.0.1:17500/v1/branch" --header "X-API-Key: YOUR_API_KEY"'} />
+          <CodeBlock label="PowerShell / inspect local invoice history" code={'curl.exe "http://127.0.0.1:17500/v1/invoices?limit=100&offset=0&sync=all" --header "X-API-Key: YOUR_API_KEY"'} />
           <p>Every route above uses <code>X-API-Key</code>. There is no separate local key or credentials command. The API listens on loopback only and rejects browser Origin requests by default; integrate through native HTTP clients, your POS backend or curl.</p>
           <CodeBlock label="Check local status" code={localStatusCommand} />
           <CodeBlock label="Example status / identifiers and counts vary" code={'{\n  "service": "PawaTax Windows Local API",\n  "paired": true,\n  "installation_id": "YOUR_INSTALLATION_ID",\n  "signing_owner": "local_sdk",\n  "invoices": 3,\n  "pending_sync": 2,\n  "recovery_pending": 0,\n  "last_sync_error": null,\n  "automatic_sync": true\n}'} />
@@ -103,6 +106,14 @@ export default function SDK() {
           <CodeBlock label="POST /v1/sync/mode — manual submission" code={'{"mode":"manual"}'} />
           <p>HTTP 202 starts the local queue. Read <code>GET /v1/status</code> for pending counts and last_sync_error. A local invoice returning <code>synced: true</code> / <code>kra_status: transmitted</code> means both required KRA acknowledgements are retained.</p>
           <p>New local invoices remain in the local journal; normal submission does not import them to PawaTax Cloud. The cloud is the activation and ownership control plane. Never resend signed local invoices to the cloud signer.</p>
+        </section>
+        <section className="docs-section" id="pending-sales">
+          <h2>Save the sale before fiscal approval.</h2>
+          <p>POST /v1/pending-sales accepts the same invoice JSON and stores an unsigned sale. Read the saved list, print an unsigned pro forma if needed, then explicitly approve the same reference to sign. This is not a fiscal receipt until approval succeeds.</p>
+          <CodeBlock label="PowerShell / list pending sales" code={'curl.exe "http://127.0.0.1:17500/v1/pending-sales?offset=0" --header "X-API-Key: YOUR_API_KEY"'} />
+          <CodeBlock label="PowerShell / approve the saved sale" code={'@\'\n{"confirm":true}\n\'@ | curl.exe --request POST "http://127.0.0.1:17500/v1/pending-sales/PENDING_ID/approve" --header "X-API-Key: YOUR_API_KEY" --header "Content-Type: application/json" --data-binary "@-"'} />
+          <p>Use GET /v1/pending-sales/PENDING_ID/proforma for printable HTML. Repeat the original approval after an interruption instead of creating another invoice.</p>
+          <p>For full and partial credits, see <Link href="/developers/#credit-notes">credit notes</Link>. For receiving, stock counts and inventory, see <Link href="/developers/#inventory">purchases and stock</Link>. Use localhost port 17500 for local writes.</p>
         </section>
         <section className="docs-section" id="recovery">
           <h2>Keep the reference. Keep the installation.</h2>

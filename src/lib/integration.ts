@@ -103,3 +103,10 @@ def verify_pawatax(raw_body: bytes, headers, signing_secret: str):
 export const product = { name: "Paint brush", classification_code: "99010000", tax_code: "B", quantity_unit: "NO", package_unit: "OU" };
 export const productCommand = `curl --request POST "https://api.pawatax.co.ke/v1/products" \\\n  --header "X-API-Key: pawa_test_YOUR_API_KEY" \\\n  --header "Content-Type: application/json" \\\n  --data-raw '${JSON.stringify(product, null, 2)}'`;
 export const policyCommand = `curl --request POST "https://api.pawatax.co.ke/v1/branch/classification-policy" \\\n  --header "X-API-Key: pawa_test_YOUR_API_KEY" \\\n  --header "Content-Type: application/json" \\\n  --data-raw '{"mode":"use_default","classification_code":"99010000"}'`;
+
+/** Builds a Bash example from a documented API route, with illustrative values only. */
+export function apiCommand(path: string, body?: object, mode: SigningMode = "cloud") {
+  const key = mode === "sandbox" ? "pawa_test_YOUR_API_KEY" : "YOUR_API_KEY";
+  const request = 'curl --request ' + (body === undefined ? "GET" : "POST") + ' "' + baseUrls[mode] + path + '" --header "X-API-Key: ' + key + '"';
+  return body === undefined ? request : request + ' --header "Content-Type: application/json" --data-raw ' + "'" + JSON.stringify(body, null, 2) + "'";
+}
