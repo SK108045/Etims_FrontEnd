@@ -61,10 +61,10 @@ export default function IntegrationFlow() {
         <div className="flow-output">
           <div className="etims-node">
             <img
-              src="/kra-etims.webp"
+              src="/kra-etims.svg"
               alt="KRA eTIMS"
-              width={240}
-              height={122}
+              width={390}
+              height={136}
               style={{ width: "100%", maxWidth: 144, height: "auto", objectFit: "contain", display: "block" }}
             />
             <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 4, textAlign: "center", lineHeight: 1.4, marginTop: 8 }}>
