@@ -30,7 +30,7 @@ const endpoints = [
   ["GET /v1/requests/{request_id}", "Cloud", "Inspect a retained request after an interrupted response."],
   ["GET /v1/status", "Local", "Read activation, pending_sync, recovery_pending and last_sync_error."],
   ["GET /v1/invoices/{id}/qr", "Local", "Read the original receipt QR image as PNG."],
-  ["POST /v1/sync", "Local", "Send {"confirm":true} to queue direct KRA submission (HTTP 202)."],
+  ["POST /v1/sync", "Local", "Send {\"confirm\":true} to queue direct KRA submission (HTTP 202)."],
   ["GET /v1/reference/tax-codes", "Cloud + Sandbox + Local", "Enabled tax names, rates and registry version."],
   ["GET /v1/reference/item-classifications?q=paint%20brush", "Cloud + Sandbox + Local", "Search valid KRA classifications."],
   ["GET /v1/reference/item-units", "Cloud + Sandbox + Local", "Read valid quantity and package unit codes."],

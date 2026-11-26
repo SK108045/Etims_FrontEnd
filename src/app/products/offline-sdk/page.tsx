@@ -29,7 +29,7 @@ const routes = [
   ["POST /v1/requests/{id}/recover", "Recover an interrupted original signing operation with confirm: true."],
   ["POST /v1/pending-sales", "Save an unsigned pending sale."],
   ["POST /v1/pending-sales/{id}/approve", "Sign or recover the saved sale with confirm: true."],
-  ["POST /v1/sync", "Send {"confirm":true} to queue direct KRA submission (HTTP 202)."],
+  ["POST /v1/sync", "Send {\"confirm\":true} to queue direct KRA submission (HTTP 202)."],
 ];
 export default function SDK() {
   return (
