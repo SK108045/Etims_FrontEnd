@@ -218,25 +218,25 @@ export function PricingCards() {
         "First 10 production invoices free",
         "No setup fee or monthly fee",
         "Failed requests & safe retries are free",
-        "Online API + Windows Local API",
+        "Hosted Cloud API and prepaid M-Pesa wallet",
       ],
       cta: "Start building",
       href: "/developers/",
       featured: true,
     },
     {
-      name: "Business",
-      label: "For growing software teams",
-      price: "Custom",
-      body: "For higher-volume integrations, multiple merchants and teams that want rollout support.",
+      name: "Local",
+      label: "For Windows POS and ERP",
+      price: "KES 4,999",
+      body: "One-time Local software purchase. Unlock the Windows runtime download for your merchant; no per-invoice Cloud wallet debit.",
       items: [
-        "Volume-based pricing",
-        "Multiple merchants & branches",
-        "Integration and rollout support",
-        "Online + offline workflows",
+        "Offline signing on Windows x64",
+        "Local REST API and receipt viewer",
+        "Direct KRA submission",
+        "Separate from the Cloud wallet",
       ],
-      cta: "Talk to us",
-      href: "/contact/?interest=business",
+      cta: "Explore Windows Local",
+      href: "/products/offline-sdk/#setup",
       featured: false,
     },
     {
@@ -303,7 +303,7 @@ export function PricingPreview() {
               <span className="muted-heading">Pay when you issue.</span>
             </>
           }
-          copy="Your first 10 production invoices are free. After that, individual developers pay KES 1.50 per successfully issued invoice — no setup fee and no monthly fee."
+          copy="Cloud starts with 10 free production invoices, then KES 1.50 each. Windows Local is a separate KES 4,999 purchase."
         />
         <Link href="/pricing/" className="text-link">
           See pricing <ArrowUpRight size={17} />
@@ -325,7 +325,7 @@ export function OfflineBanner() {
         <h3>The sale shouldn’t stop when the signal does.</h3>
         <p>
           Sign invoices on the merchant Windows PC, online or offline.
-          Completed invoices sync to the dashboard when connected.
+          Submit retained invoices directly to KRA when connected.
         </p>
       </div>
       <Link href="/products/offline-sdk/" className="text-link">

@@ -12,11 +12,11 @@ export const metadata: Metadata = {
 const faqs = [
   {
     q: "How does Developer pricing work?",
-    a: "There is no setup fee and no monthly fee. Your first 10 production invoices are free. After that, individual developers pay KES 1.50 for each invoice PawaTax successfully issues.",
+    a: "There is no setup fee and no monthly fee. Your first 10 Cloud production invoices per merchant are free for life. After that, top up your Cloud wallet via M-Pesa and pay KES 1.50 per successfully signed Cloud invoice.",
   },
   {
     q: "What counts as a billable invoice?",
-    a: "A successfully issued production fiscal invoice counts toward usage. Validation errors, failed requests and safe idempotent retries are not separate billable invoices.",
+    a: "A successfully issued Cloud production invoice counts toward usage. Sandbox, Local invoices, credit notes, validation errors and safe replays do not debit the wallet.",
   },
   {
     q: "Do I pay just to test the integration?",
@@ -24,7 +24,7 @@ const faqs = [
   },
   {
     q: "Is the Windows Local API included?",
-    a: "Yes. The Windows x64 Local runtime uses the same branch API key and is included for supported developer integrations. It can issue locally while offline and synchronize completed invoices when connectivity returns.",
+    a: "Windows Local is a separate KES 4,999 purchase that unlocks the runtime download for your merchant. Local issuance does not debit the Cloud wallet, and the paired PC submits directly to KRA.",
   },
   {
     q: "What if I have multiple merchants or higher volume?",
@@ -44,12 +44,12 @@ export default function Pricing() {
             <span>Pay as you issue.</span>
           </>
         }
-        copy="No setup fee. No monthly fee for individual developers. Your first 10 production invoices are free, then it’s KES 1.50 per successfully issued invoice."
+        copy="Cloud: first 10 production invoices free, then KES 1.50 per invoice. Windows Local: KES 4,999 one-time software purchase."
       />
       <section className="pricing-page container">
         <PricingCards />
         <p className="pricing-note">
-          Developer usage is charged on successfully issued production invoices,
+          Cloud usage is charged on successfully issued Cloud production invoices,
           not failed requests or safe retries. Business and Enterprise pricing
           is quoted separately for larger rollouts and higher volume.
         </p>

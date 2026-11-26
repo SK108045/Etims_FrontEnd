@@ -14,16 +14,16 @@ export const metadata: Metadata = {
 
 const reads = `# All commands below use Bash / cURL.
 # Replace the API key and the returned identifiers before running.
-curl "http://127.0.0.1:17400/v1/branch" \\
+curl "https://api.pawatax.co.ke/v1/branch" \\
   --header "X-API-Key: pawa_test_YOUR_API_KEY"
 
-curl "http://127.0.0.1:17400/v1/invoices?limit=50&offset=0" \\
+curl "https://api.pawatax.co.ke/v1/invoices?limit=50&offset=0" \\
   --header "X-API-Key: pawa_test_YOUR_API_KEY"
 
-curl "http://127.0.0.1:17400/v1/invoices/INVOICE_ID_FROM_RESPONSE" \\
+curl "https://api.pawatax.co.ke/v1/invoices/INVOICE_ID_FROM_RESPONSE" \\
   --header "X-API-Key: pawa_test_YOUR_API_KEY"
 
-curl "http://127.0.0.1:17400/v1/requests/REQUEST_ID_FROM_RESPONSE" \\
+curl "https://api.pawatax.co.ke/v1/requests/REQUEST_ID_FROM_RESPONSE" \\
   --header "X-API-Key: pawa_test_YOUR_API_KEY"`;
 
 const errors = [
@@ -54,7 +54,7 @@ export default function SandboxGuide() {
         <section className="docs-section" id="portal-setup">
           <h2>Start inside your user portal.</h2>
           <ol className="sdk-setup-steps">
-            <li><strong>Sign in normally.</strong> Open your PawaTax portal. For a locally running gateway, use <code>http://127.0.0.1:17400/portal</code>. Existing merchants use the same account and login.</li>
+            <li><strong>Sign in normally.</strong> Open your PawaTax portal. For a locally running gateway, use <code>https://api.pawatax.co.ke/portal</code>. Existing merchants use the same account and login.</li>
             <li><strong>New to PawaTax?</strong> Choose Create Account, then <strong>Testing first - no KRA PIN yet</strong>. Enter your name, email and a password of at least 10 characters. You enter the same user portal.</li>
             <li><strong>Open Sandbox in the sidebar.</strong> Choose <strong>Create sandbox &amp; API key</strong>. PawaTax assigns a test merchant, Branch 01 and a virtual device automatically.</li>
             <li><strong>Copy the pawa_test_* key.</strong> Use it with the examples below. To view it again, confirm your account password. You can revoke a test key from the portal.</li>
@@ -67,7 +67,7 @@ export default function SandboxGuide() {
           <p>Replace <code>pawa_test_YOUR_API_KEY</code> with your full test key. The cURL tab is for Bash; choose PowerShell for Windows terminals. Application examples read <code>PAWATAX_API_KEY</code> from your process environment. Each example includes the complete invoice body.</p>
           <ApiDemo large mode="sandbox" />
           <p>The API key selects the test merchant, branch, device and environment. Send no sandbox flag or replacement fiscal identity. Use the same gateway origin and <code>POST /v1/invoices</code> path as the live cloud API.</p>
-          <p>Here, localhost means the computer running the PawaTax gateway. For a hosted gateway, replace the origin with its actual HTTPS URL. <code>https://api.pawatax.co.ke</code> is planned; this documentation website does not host the API or portal.</p>
+          <p>The examples use the intended hosted gateway at <code>https://api.pawatax.co.ke</code>. They require DNS and HTTPS to be configured. For self-hosted development use your gateway origin; this documentation site does not host the API.</p>
           <CodeBlock label="201 Created / illustrative sandbox response excerpt" code={invoiceResponse("sandbox")} />
           <p>The full response also includes the buyer, line items, branch identity and timestamps. <code>status: signed</code> is a simulated result. <code>kra_status: not_applicable</code> and null KRA fields indicate there is no KRA submission or acceptance.</p>
         </section>

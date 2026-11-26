@@ -26,11 +26,11 @@ const endpoints = [
   ["POST /v1/invoices", "Cloud + Local", "Sign and save an invoice on its assigned signing owner."],
   ["GET /v1/branch", "Cloud + Local", "Read the key's assigned merchant, branch, device and environment."],
   ["GET /v1/invoices", "Cloud + Local", "List invoices with limit and offset. Cloud maximum 100; Local maximum 500."],
-  ["GET /v1/invoices/{id}", "Cloud + Local", "Read the original invoice. Local also returns a top-level synced boolean."],
+  ["GET /v1/invoices/{id}", "Cloud + Local", "Read the original invoice. Local also returns a top-level synced acknowledgement for KRA."],
   ["GET /v1/requests/{request_id}", "Cloud", "Inspect a retained request after an interrupted response."],
   ["GET /v1/status", "Local", "Read activation, pending_sync, recovery_pending and last_sync_error."],
   ["GET /v1/invoices/{id}/qr", "Local", "Read the original receipt QR image as PNG."],
-  ["POST /v1/sync", "Local", "Send {} to attempt cloud sync now. Inspect both synced and pending counts."],
+  ["POST /v1/sync", "Local", "Send {"confirm":true} to queue direct KRA submission (HTTP 202)."],
   ["GET /v1/reference/tax-codes", "Cloud + Sandbox + Local", "Enabled tax names, rates and registry version."],
   ["GET /v1/reference/item-classifications?q=paint%20brush", "Cloud + Sandbox + Local", "Search valid KRA classifications."],
   ["GET /v1/reference/item-units", "Cloud + Sandbox + Local", "Read valid quantity and package unit codes."],
@@ -38,6 +38,10 @@ const endpoints = [
   ["POST /v1/products", "Cloud + Sandbox + Local", "Create/update a product; HTTP 200. Omit item_code to allocate a numeric SKU."],
   ["GET /v1/products/next-sku", "Cloud + Sandbox + Local", "Preview the next number; reserved: false. Final allocation occurs on save."],
   ["GET / POST /v1/branch/classification-policy", "Cloud + Sandbox + Local", "Read or configure this branch's default/strict classification policy."],
+  ["GET /v1/invoices/{id}/receipt", "Cloud + Sandbox + Local", "Read retained receipt details."],
+  ["GET /v1/invoices/{id}/kra-status", "Cloud + Sandbox + Local", "Read the recorded submission status."],
+  ["GET /v1/invoices/by-reference?external_id=REF", "Local", "Recover the exact POS sale reference."],
+  ["POST /v1/sync/mode", "Local", "Set manual or explicitly confirmed automatic submission."],
   ["GET /v1/request-logs", "Cloud + Sandbox + Local", "Read sanitized API activity for the assigned branch."],
 ];
 const errors = [
@@ -49,6 +53,7 @@ const errors = [
   ["422 ITEM_CLASSIFICATION_REVIEW_REQUIRED", "Correct a legacy SKU mapping before issuing a production invoice."],
   ["409 LOCAL_SKU_ALLOCATION_REQUIRED", "Allocate automatic product SKUs on the paired Windows PC, not the cloud."],
   ["503 TAX_CONSISTENCY_REVIEW_REQUIRED", "Retained fiscal totals disagree. Keep the reference; review the existing operation without re-signing."],
+  ["402 WALLET_BALANCE_REQUIRED", "Top up the Cloud wallet and retry the same reference and payload."],
   ["428", "The branch needs verified desktop credentials."],
   ["429", "Cloud per-key rate limit exceeded; default 60 requests per minute."],
   ["503", "Service unavailable or signing outcome uncertain. Retain the reference and request ID."],
@@ -69,6 +74,9 @@ export default function Docs() {
         <a href="#api-reference"><Braces /> Create an invoice</a>
         <a href="#response"><FileJson /> Invoice response</a>
         <a href="#products"><Box /> Products &amp; classification</a>
+        <a href="#credit-notes"><Receipt /> Credit notes</a>
+        <a href="#inventory"><Box /> Purchases &amp; stock</a>
+        <a href="#terminal"><Code2 /> Copyable commands</a>
         <a href="#tax-codes"><Receipt /> Tax codes A–E</a>
         <a href="#kra-submission"><Receipt /> KRA submission queue</a>
         <a href="#webhooks"><Code2 /> Signed webhooks</a>
@@ -81,10 +89,15 @@ export default function Docs() {
       </aside>
       <article className="docs-main">
         <div className="docs-breadcrumb">Documentation / Integration guide</div>
-        <h1>Your API key. Your invoice.</h1>
+        <h1>Build with PawaTax.</h1>
         <p className="docs-lead">Send one JSON request from your POS, ERP or backend. Your API key resolves the assigned branch and device. Start with a simulated sandbox invoice, then use the same request format with a live cloud or Windows Local branch.</p>
         <div className="docs-notice"><FileJson /><p><strong>Use a test key while building.</strong> Sandbox returns simulated results with <code>kra_status: not_applicable</code>. Live HTTP 201 means signed and saved, separate from KRA acceptance. Submission is manual by default; a branch can explicitly enable automatic KRA submission.</p></div>
 
+        <div className="docs-launch-grid">
+          <a href="#quickstart"><span>01 / TEST</span><h3>Developer sandbox</h3><p>Simulate an invoice safely with a test key.</p><ArrowUpRight size={18} /></a>
+          <a href="#terminal"><span>02 / CLOUD</span><h3>Hosted REST API</h3><p>Issue, read and submit from your backend.</p><ArrowUpRight size={18} /></a>
+          <Link href="/products/offline-sdk/#setup"><span>03 / LOCAL</span><h3>Windows runtime</h3><p>Activate once. Sign offline. Submit directly to KRA.</p><ArrowUpRight size={18} /></Link>
+        </div>
         <section className="docs-section" id="quickstart">
           <h2>Your first invoice.</h2>
           <div className="docs-steps">
@@ -115,12 +128,12 @@ export default function Docs() {
         <section className="docs-section" id="environments">
           <h2>Same request. The right signing location.</h2>
           <div className="docs-table-scroll"><table className="docs-table"><thead><tr><th>MODE</th><th>BASE URL</th><th>SIGNING OWNER</th></tr></thead><tbody>
-            <tr><td>PawaTax Sandbox / pawa_test_*</td><td><code>http://127.0.0.1:17400</code></td><td>Internal simulation, with no KRA or native signing.</td></tr>
-            <tr><td>Live cloud development / pawa_live_*</td><td><code>http://127.0.0.1:17400</code></td><td>PawaTax gateway; requires connectivity.</td></tr>
+            <tr><td>PawaTax Sandbox / pawa_test_*</td><td><code>https://api.pawatax.co.ke</code></td><td>Internal simulation, with no KRA or native signing.</td></tr>
+            <tr><td>Hosted Cloud / pawa_live_*</td><td><code>https://api.pawatax.co.ke</code></td><td>PawaTax gateway; requires connectivity.</td></tr>
             <tr><td>Windows Local</td><td><code>http://127.0.0.1:17500</code></td><td>The activated merchant PC, online and offline.</td></tr>
-            <tr><td>Planned public cloud</td><td><code>https://api.pawatax.co.ke</code></td><td>Use only once your hosted gateway is configured and reachable.</td></tr>
+            <tr><td>Self-hosted gateway development</td><td><code>http://127.0.0.1:17400</code></td><td>Only where you run your own gateway locally.</td></tr>
           </tbody></table></div>
-          <p>These localhost addresses point to the computer making the request. For a deployed cloud gateway, use its actual HTTPS origin. This website is documentation; its Vercel URL does not host the fiscal API.</p>
+          <p>The hosted examples target the intended public API origin; DNS and TLS must be configured before they work. Localhost always points to the calling computer. This documentation site does not host the fiscal API.</p>
           <p>Activating Windows Local makes the branch <code>local_sdk</code> owned. Cloud API and portal invoice creation then return <code>409 LOCAL_SIGNER_REQUIRED</code>. Always use that PC for signing, even with internet. The <Link href="/products/offline-sdk/#setup">Windows setup guide</Link> covers activation.</p>
           <p>Use a fresh pawa_test_* key for the internal sandbox. Changing a URL or request field cannot turn a production device into a test device. Test keys cannot activate Windows Local; use a live key for its registered device.</p>
         </section>
@@ -139,7 +152,7 @@ export default function Docs() {
           <CodeBlock label="Sandbox response excerpt" code={invoiceResponse("sandbox")} />
           <p>Sandbox signatures and numbers are simulated, <code>environment</code> is <code>sandbox</code> and <code>kra_status</code> is <code>not_applicable</code>. Its B-coded example includes VAT 34.48. The live A-coded example below is exempt and returns VAT zero:</p>
           <CodeBlock label="Live cloud response excerpt" code={invoiceResponse("cloud")} />
-          <p><code>data.id</code> is the identifier for later reads. <code>request_id</code> identifies the retained operation. Repeating the same sale returns the original invoice with <code>replayed: true</code>. Local reads return <code>{'{"data": {...}, "synced": true}'}</code>; synced means the cloud acknowledged the import, not that KRA accepted it.</p>
+          <p><code>data.id</code> is the identifier for later reads. <code>request_id</code> identifies the retained operation. Repeating the same sale returns the original invoice with <code>replayed: true</code>. Local reads return <code>{'{"data": {...}, "synced": true}'}</code>; synced means the local runtime retained both required KRA acknowledgements, not a dashboard import.</p>
         </section>
 
         <section className="docs-section" id="products">
@@ -156,6 +169,35 @@ export default function Docs() {
           <p>For local-owned branches, allocate automatic SKUs at port 17500. Cloud changes with explicit SKUs and policies reach the paired PC through configuration sync; offline invoices use the last received configuration.</p>
         </section>
 
+        <section className="docs-section" id="terminal">
+          <h2>Copy, paste, integrate.</h2>
+          <p>These Bash examples use the hosted API. Replace the placeholder key and returned IDs; use a test key for safe reads and simulations. Never put a live key into browser code. For Windows Local, use port 17500 and the activated branch key.</p>
+          <CodeBlock label="Bash / inspect the branch and history" code={'curl "https://api.pawatax.co.ke/v1/branch" --header "X-API-Key: YOUR_API_KEY"\n\ncurl "https://api.pawatax.co.ke/v1/invoices?limit=50&offset=0" --header "X-API-Key: YOUR_API_KEY"'} />
+          <CodeBlock label="Bash / read the issued receipt and KRA status" code={'curl "https://api.pawatax.co.ke/v1/invoices/INVOICE_ID/receipt" --header "X-API-Key: YOUR_API_KEY"\n\ncurl "https://api.pawatax.co.ke/v1/invoices/INVOICE_ID/kra-status" --header "X-API-Key: YOUR_API_KEY"'} />
+          <CodeBlock label="Bash / queue a Cloud production invoice for KRA" code={'curl --request POST "https://api.pawatax.co.ke/v1/kra/batches" --header "X-API-Key: YOUR_API_KEY" --header "Content-Type: application/json" --data-raw \'{"invoice_ids":["INVOICE_ID"],"confirm":true}\''} />
+          <CodeBlock label="Bash / inspect Cloud usage" code={'curl "https://api.pawatax.co.ke/v1/usage" --header "X-API-Key: YOUR_API_KEY"'} />
+          <p>Use the machine-readable <code>/openapi.json</code> on the configured gateway to inspect the REST contract. The portal also provides the branch-bound key and integration instructions.</p>
+        </section>
+
+        <section className="docs-section" id="credit-notes">
+          <h2>Issue a credit note without rewriting history.</h2>
+          <p>A credit note is a new signed fiscal transaction linked to an eligible original invoice. It uses positive credit magnitudes, not negative replacement sales. Read the eligible lines and reason catalog first; the server enforces cumulative quantity and value limits.</p>
+          <CodeBlock label="Bash / check eligibility and reasons" code={'curl "https://api.pawatax.co.ke/v1/credit-notes/eligibility?invoice_id=ORIGINAL_INVOICE_ID" --header "X-API-Key: YOUR_API_KEY"\n\ncurl "https://api.pawatax.co.ke/v1/credit-notes/reasons" --header "X-API-Key: YOUR_API_KEY"'} />
+          <CodeBlock label="POST /v1/credit-notes / full remaining credit" code={JSON.stringify({external_id:"CN-ORDER-1042-FULL",original_invoice_id:"ORIGINAL_INVOICE_ID",reason_code:"REASON_CODE_FROM_REFERENCE",type:"full",stock_return:false},null,2)} />
+          <CodeBlock label="POST /v1/credit-notes / partial quantity credit" code={JSON.stringify({external_id:"CN-ORDER-1042-PART-1",original_invoice_id:"ORIGINAL_INVOICE_ID",reason_code:"REASON_CODE_FROM_REFERENCE",type:"partial",items:[{line_id:"1",quantity:1}],stock_return:false},null,2)} />
+          <p>For an amount-only correction use credit_amount instead of quantity. Only request stock return for a genuine physical return. A fiscal credit note does not refund money. Local credits are signed on the paired PC using the same JSON and local origin. Reuse the same reference after a timeout.</p>
+          <p>Read notes with <code>GET /v1/credit-notes?original_invoice_id=ID</code> or <code>GET /v1/credit-notes/ID</code>. Credit notes follow the signing owner's ordered KRA queue; original invoices must precede their credits.</p>
+        </section>
+
+        <section className="docs-section" id="inventory">
+          <h2>Purchases, suppliers and stock.</h2>
+          <p>Use the same branch key in Cloud, Sandbox or Windows Local. Local-owned branches mutate inventory on their paired PC. Creating a draft does not change stock; receive the draft once after checking the delivery. KRA submission is separate from receipt.</p>
+          <div className="docs-table-scroll"><table className="docs-table"><thead><tr><th>ROUTE</th><th>PURPOSE</th></tr></thead><tbody>{[
+            ["GET /v1/suppliers","List suppliers"],["POST /v1/suppliers","Create, update or deactivate a supplier"],["GET /v1/purchases","List purchase drafts and receipts"],["POST /v1/purchases","Create an idempotent draft"],["GET /v1/purchases/{id}","Read purchase"],["POST /v1/purchases/{id}/receive","Receive once; body {}"],["POST /v1/purchases/{id}/submit","Queue retained fiscal artifacts; body {}"],["GET /v1/stock","Read current quantities"],["GET /v1/stock/movements","Read movement history"],["POST /v1/stock/adjustments","Reconcile an absolute physical count with reason"],["GET /v1/stock/submissions","Read submission progress"],["POST /v1/stock/submissions/{id}/submit","Queue or retry; body {}"]
+          ].map(([route,purpose])=><tr key={route}><td><code>{route}</code></td><td>{purpose}</td></tr>)}</tbody></table></div>
+          <CodeBlock label="Bash / read inventory" code={'curl "https://api.pawatax.co.ke/v1/stock" --header "X-API-Key: YOUR_API_KEY"'} />
+          <p>Repeat the original operation after uncertainty. Do not create a new receipt or adjustment to bypass a pending operation. Sandbox movements are simulated and never submitted to KRA.</p>
+        </section>
         <section className="docs-section" id="tax-codes">
           <h2>Tax codes A–E. One verified model.</h2>
           <TaxCodeReference />
@@ -166,18 +208,18 @@ export default function Docs() {
 
         <section className="docs-section" id="kra-submission">
           <h2>Queue KRA submission separately from signing.</h2>
-          <p>In Invoices &amp; Receipts, select pending invoices and choose Submit selected to KRA. For API submission, use the production branch key on the cloud gateway. Windows synchronization imports the original signed invoice first.</p>
+          <p>In Invoices &amp; Receipts, select pending invoices and choose Submit selected to KRA. For API submission, use the production branch key on the cloud gateway. For a Local-owned branch, use Sync to KRA on its paired PC instead; it submits the retained Sales and Receipt directly to KRA.</p>
           <CodeBlock label="POST /v1/kra/batches — HTTP 202 queues work" code={'{\n  "invoice_ids": ["INVOICE_ID_FROM_RESPONSE"],\n  "confirm": true\n}'} />
           <p>Read progress with <code>GET /v1/kra/batches</code> and <code>GET /v1/kra/batches/{'{id}'}</code>. Select earlier pending invoices too; the queue preserves fiscal order per branch. Other branches can continue if one is blocked. Temporary network/429/5xx failures retry across days and restarts, with waits capped at one hour plus jitter. Business rejections and changed artifacts require review.</p>
           <CodeBlock label="POST /v1/branch/submission-mode — explicit opt-in" code={'{\n  "mode": "automatic",\n  "confirm": true\n}'} />
-          <p>Automatic mode applies to pending and future completed production invoices, including Windows imports. Return to <code>{'{"mode":"manual"}'}</code> to stop automatic enqueueing; already-authorized jobs continue. <code>POST /v1/kra/batches/{'{id}'}/retry</code> with <code>{'{"confirm":true}'}</code> retries eligible retained jobs without re-signing. Internal sandbox rejects KRA submission and automatic mode.</p>
-          <p>Keep <code>status: signed</code> separate from <code>kra_status</code>: pending_submission, queued, transmitting, retrying, partial_receipt_pending, transmitted, failed or needs_review. Sandbox uses not_applicable. Only acknowledged submission becomes transmitted; a local <code>synced: true</code> is a cloud import acknowledgement.</p>
+          <p>Cloud automatic mode applies to pending and future cloud-owned production invoices. Windows Local has its own submission mode at POST /v1/sync/mode. Return to <code>{'{"mode":"manual"}'}</code> to stop automatic enqueueing; already-authorized jobs continue. <code>POST /v1/kra/batches/{'{id}'}/retry</code> with <code>{'{"confirm":true}'}</code> retries eligible retained jobs without re-signing. Internal sandbox rejects KRA submission and automatic mode.</p>
+          <p>Keep <code>status: signed</code> separate from <code>kra_status</code>: pending_submission, queued, transmitting, retrying, partial_receipt_pending, transmitted, failed or needs_review. Sandbox uses not_applicable. Only acknowledged submission becomes transmitted; a local <code>synced: true</code> records both required KRA acknowledgements.</p>
         </section>
 
         <section className="docs-section" id="webhooks">
           <h2>Receive signed invoice events.</h2>
           <p>Register <code>POST /v1/webhooks</code> with <code>{'{"url":"https://merchant.example/pawatax"}'}</code> on the cloud gateway, or use Developer Access. Save its signing secret when first returned; endpoint lists and logs exclude secrets.</p>
-          <p>Events are <code>invoice.signed</code>, <code>invoice.kra_queued</code>, <code>invoice.kra_transmitted</code> and <code>invoice.kra_failed</code>. Each includes id, type, timestamp, api_version, invoice_id, merchant_pin, tenant_id, branch_id, environment and status data. Windows signed events arrive after cloud import; sandbox signed events stay simulated.</p>
+          <p>Events are <code>invoice.signed</code>, <code>invoice.kra_queued</code>, <code>invoice.kra_transmitted</code> and <code>invoice.kra_failed</code>. Each includes id, type, timestamp, api_version, invoice_id, merchant_pin, tenant_id, branch_id, environment and status data. New Windows Local invoices do not automatically generate cloud events; sandbox signed events stay simulated. Credit notes use credit_note.signed, credit_note.kra_queued, credit_note.kra_transmitted and credit_note.kra_failed.</p>
           <CodeBlock label="Python / verify the exact raw HTTP body before processing" code={webhookVerification} />
           <p>Reject stale timestamps (for example over five minutes), use a constant-time signature comparison and deduplicate <code>event.id</code> in the same transaction as processing. Return 2xx after durable acceptance. Delivery is at least once and ordered per endpoint. Failed deliveries retry up to 12 attempts; inspect <code>GET /v1/webhooks/deliveries</code> and manually retry retained failures with <code>POST /v1/webhooks/{'{delivery_id}'}/retry</code> and <code>{'{}'}</code>. URLs must be public HTTPS; private/KRA targets and redirects are blocked.</p>
         </section>
@@ -186,7 +228,7 @@ export default function Docs() {
           <h2>Inspect logs and production usage.</h2>
           <p><code>GET /v1/request-logs</code> shows request ID, endpoint, status, latency, environment and sanitized request/response data. Keys, credentials and webhook secrets are excluded. Logs are also available in Developer Access and Windows Local.</p>
           <p><code>GET /v1/usage</code> returns account-wide free allowance and monthly estimates; <code>GET /v1/usage/records?limit=50&amp;offset=0</code> returns auditable records for the key&apos;s branch. Optional <code>period=YYYY-MM</code> selects a Nairobi billing month. These usage routes run on the cloud gateway.</p>
-          <p>The first <strong>10 successful production invoices per account, across all branches, are free for the account lifetime</strong>. Further successful invoices cost <strong>KES 1.50 each</strong>. Sandbox, rejected/failed requests and duplicate/idempotent retries do not count. Windows usage appears after sync, with the original issue month. KRA retries never create another charge. Amounts are estimates; payment collection is separate.</p>
+          <p>The first <strong>10 successful production Cloud invoices per verified merchant KRA PIN, across branches, are free for the merchant lifetime</strong>. Further signed Cloud invoices debit <strong>KES 1.50 each</strong> from the prepaid wallet. Sandbox, credit notes, Windows Local issuance, failed requests and legitimate retries do not debit the wallet. Top up with M-Pesa in Wallet &amp; Payments. If you receive <code>402 WALLET_BALANCE_REQUIRED</code>, top up and retry the identical reference and payload. Previously signed invoices remain readable. Local purchase is separate: KES 4,999 unlocks downloads for the paying merchant and does not fund the Cloud wallet.</p>
         </section>
 
         <section className="docs-section" id="endpoints">
@@ -209,7 +251,7 @@ export default function Docs() {
           <CodeBlock label="Error response" code={'{\n  "error": {\n    "code": "IDEMPOTENCY_CONFLICT",\n    "message": "This idempotency key or external_id was already used with a different invoice."\n  }\n}'} />
           <div className="docs-table-scroll"><table className="docs-table"><thead><tr><th>HTTP / CODE</th><th>MEANING</th></tr></thead><tbody>{errors.map(([code, meaning]) => <tr key={code}><td><code>{code}</code></td><td>{meaning}</td></tr>)}</tbody></table></div>
           <p>An uncertain fiscal operation requires recovery using its retained state. Keep the original reference and request ID; do not clear journals or reset counters to force another signature. Windows Local journals signing results and sync work for crash recovery.</p>
-          <p>Already-signed local invoices use a separate authenticated import, <code>POST /v1/desktop/sync</code>, managed internally by the runtime. They never pass through cloud <code>POST /v1/invoices</code> for signing again.</p>
+          <p>Local invoices stay in local history and are submitted directly to KRA. The old desktop import route is not part of normal issuance. Never resend an already signed invoice to the cloud signer.</p>
         </section>
         <div className="docs-related">
           <Link href="/products/offline-sdk/#setup"><WifiOff size={20} /><h3>Activate Windows Local <ArrowUpRight size={13} /></h3><p>One registered branch. One PC. Same invoice JSON.</p></Link>

@@ -58,8 +58,8 @@ export default function Products() {
           </h2>
           <p>
             Run PawaTax Local as a Windows service behind your existing POS.
-            Sign invoices locally, online or offline, and synchronize the
-            already-signed results to your dashboard.
+            Sign invoices locally, online or offline, and submit the retained
+            fiscal records directly to KRA when connected.
           </p>
           <Button href="/products/offline-sdk/" secondary>
             Explore Windows Local

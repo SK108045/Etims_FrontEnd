@@ -5,9 +5,9 @@ export const taxCodes = taxRegistry.codes;
 export type TaxCode = "A" | "B" | "C" | "D" | "E";
 export type SigningMode = "cloud" | "local" | "sandbox";
 export const baseUrls = {
-  cloud: "http://127.0.0.1:17400",
+  cloud: "https://api.pawatax.co.ke",
   local: "http://127.0.0.1:17500",
-  sandbox: "http://127.0.0.1:17400",
+  sandbox: "https://api.pawatax.co.ke",
 } as const;
 export const languages = ["cURL", "PowerShell", "Node.js", "Python", "PHP"] as const;
 export type Language = (typeof languages)[number];
@@ -75,9 +75,9 @@ export function invoiceResponse(mode: SigningMode) {
     replayed: false,
   }, null, 2);
 }
-export const activationCommand = '.\\PawaTaxLocal.exe activate --cloud-url "http://127.0.0.1:17400"';
+export const activationCommand = '.\\PawaTaxLocal.exe activate --cloud-url "https://api.pawatax.co.ke"';
 export const localStatusCommand = 'curl.exe --request GET "http://127.0.0.1:17500/v1/status" --header "X-API-Key: YOUR_API_KEY"';
-export const localSyncCommand = 'curl.exe --request POST "http://127.0.0.1:17500/v1/sync" --header "X-API-Key: YOUR_API_KEY" --header "Content-Type: application/json" --data-binary "{}"';
+export const localSyncCommand = `@'\n{"confirm":true}\n'@ | curl.exe --request POST "http://127.0.0.1:17500/v1/sync" --header "X-API-Key: YOUR_API_KEY" --header "Content-Type: application/json" --data-binary "@-"`;
 
 export const webhookVerification = `import hashlib
 import hmac
@@ -101,5 +101,5 @@ def verify_pawatax(raw_body: bytes, headers, signing_secret: str):
     return event`;
 
 export const product = { name: "Paint brush", classification_code: "99010000", tax_code: "B", quantity_unit: "NO", package_unit: "OU" };
-export const productCommand = `curl --request POST "http://127.0.0.1:17400/v1/products" \\\n  --header "X-API-Key: pawa_test_YOUR_API_KEY" \\\n  --header "Content-Type: application/json" \\\n  --data-raw '${JSON.stringify(product, null, 2)}'`;
-export const policyCommand = `curl --request POST "http://127.0.0.1:17400/v1/branch/classification-policy" \\\n  --header "X-API-Key: pawa_test_YOUR_API_KEY" \\\n  --header "Content-Type: application/json" \\\n  --data-raw '{"mode":"use_default","classification_code":"99010000"}'`;
+export const productCommand = `curl --request POST "https://api.pawatax.co.ke/v1/products" \\\n  --header "X-API-Key: pawa_test_YOUR_API_KEY" \\\n  --header "Content-Type: application/json" \\\n  --data-raw '${JSON.stringify(product, null, 2)}'`;
+export const policyCommand = `curl --request POST "https://api.pawatax.co.ke/v1/branch/classification-policy" \\\n  --header "X-API-Key: pawa_test_YOUR_API_KEY" \\\n  --header "Content-Type: application/json" \\\n  --data-raw '{"mode":"use_default","classification_code":"99010000"}'`;

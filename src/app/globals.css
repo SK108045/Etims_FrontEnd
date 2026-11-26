@@ -4647,3 +4647,14 @@ svg {
     transform: none !important;
   }
 }
+
+/* Developer guide entry points; intentionally scoped away from existing diagrams. */
+.docs-launch-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:28px 0 40px}
+.docs-launch-grid>a{position:relative;display:block;border:1px solid rgba(127,127,127,.25);border-radius:14px;padding:20px 18px 38px;color:inherit;text-decoration:none;transition:border-color .2s,transform .2s;background:rgba(127,127,127,.035)}
+.docs-launch-grid>a:hover{border-color:currentColor;transform:translateY(-2px)}
+.docs-launch-grid>a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.docs-launch-grid>a>span{font-size:10px;letter-spacing:.13em;font-weight:700;opacity:.75}
+.docs-launch-grid h3{font-size:17px;margin:12px 0 6px;line-height:1.35}
+.docs-launch-grid p{font-size:13px;line-height:1.55;margin:0}
+.docs-launch-grid>a>svg{position:absolute;bottom:14px;right:15px}
+@media(max-width:760px){.docs-launch-grid{grid-template-columns:1fr;gap:10px;margin:20px 0 30px}.docs-launch-grid>a{padding:16px 42px 16px 16px}.docs-launch-grid>a>svg{bottom:auto;top:18px}}
