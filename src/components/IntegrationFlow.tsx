@@ -60,9 +60,16 @@ export default function IntegrationFlow() {
         </div>
         <div className="flow-output">
           <div className="etims-node">
-            <CheckCheck size={26} />
-            <strong>eTIMS</strong>
-            <span>Fiscal processing</span>
+            <img
+              src="/kra-etims.webp"
+              alt="KRA eTIMS"
+              width={240}
+              height={122}
+              style={{ width: "100%", maxWidth: 144, height: "auto", objectFit: "contain", display: "block" }}
+            />
+            <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 4, textAlign: "center", lineHeight: 1.4, marginTop: 8 }}>
+              <CheckCheck size={14} style={{ color: "#6e9851", flexShrink: 0 }} /> KRA successful Transmission
+            </span>
           </div>
           <div className="flow-results">
             <span>
