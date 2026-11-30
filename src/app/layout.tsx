@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import "./globals.css";
+import "./codebox-scrollbar.css";
 const bodyFont = localFont({
   src: "./fonts/dm-sans-latin.woff2",
   variable: "--font-dm-sans",
