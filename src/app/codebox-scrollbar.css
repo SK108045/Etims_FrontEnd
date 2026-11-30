@@ -1,3 +1,67 @@
+/* Lock API demo dimensions so switching languages never resizes the card */
+.developer-section > *,
+.hero-inner > *,
+.hero-visual {
+  min-width: 0;
+}
+
+.api-demo {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.api-demo .demo-top,
+.api-demo .demo-tabs,
+.api-demo .endpoint,
+.api-demo .demo-bottom {
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.api-demo .code-container {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 380px;
+  min-height: 380px;
+  max-height: 380px;
+  box-sizing: border-box;
+  overflow: auto;
+}
+
+.api-demo.api-demo-large .code-container {
+  height: 450px;
+  min-height: 450px;
+  max-height: 450px;
+}
+
+.api-demo .code-container pre {
+  margin: 0;
+  min-width: 100%;
+  width: max-content;
+}
+
+.api-demo .demo-disclaimer {
+  display: block;
+  min-height: 3.6em;
+}
+
+@media (max-width: 640px) {
+  .api-demo .code-container {
+    height: 330px;
+    min-height: 330px;
+    max-height: 330px;
+  }
+
+  .api-demo.api-demo-large .code-container {
+    height: 390px;
+    min-height: 390px;
+    max-height: 390px;
+  }
+}
+
 /* Sleek custom scrollbars for dark code containers and language tabs */
 .api-demo .demo-tabs {
   overflow-x: auto;
